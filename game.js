@@ -397,6 +397,22 @@
     const move={x:0,z:0};
     let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0);
     let strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+
+    const collidesWithBuilding=(x,z,radius)=>{
+      for(const b of buildings) {
+        if(x+radius>b.x-b.w/2&&x-radius<b.x+b.w/2&&
+           z+radius>b.z-b.d/2&&z-radius<b.z+b.d/2) return true;
+      }
+      return false;
+    };
+
+    const collidesWithPerson=(x,z,radius)=>{
+      for(const p of pedestrians) {
+        if(p.alive&&Math.hypot(p.x-x,p.z-z)<radius+5) return p;
+      }
+      return null;
+    };
+
     if(player.inVehicle) {
       const car=player.inVehicle;
       car.speed += forward*180*dt;
@@ -404,8 +420,20 @@
       car.speed=Math.max(-90,Math.min(220,car.speed));
       const steering=Math.min(1,Math.abs(car.speed)/55);
       car.angle += strafe*dt*1.2*steering*Math.sign(car.speed||1);
-      car.x+=Math.sin(car.angle)*car.speed*dt;
-      car.z+=Math.cos(car.angle)*car.speed*dt;
+      const nextX=car.x+Math.sin(car.angle)*car.speed*dt;
+      const nextZ=car.z+Math.cos(car.angle)*car.speed*dt;
+      if(collidesWithBuilding(nextX,nextZ,12)) {
+        car.speed=-Math.min(35,Math.abs(car.speed)*.35);
+      } else {
+        car.x=nextX;
+        car.z=nextZ;
+        for(const p of pedestrians) {
+          if(p.alive&&Math.hypot(p.x-car.x,p.z-car.z)<17&&Math.abs(car.speed)>35) {
+            p.alive=false;p.deadAt=time;p.walk=0;
+            car.speed*=.55;
+          }
+        }
+      }
       player.x=car.x;player.z=car.z;player.angle=car.angle;
     } else {
       if(forward||strafe) {
@@ -415,19 +443,36 @@
         move.z=Math.cos(a)*f-(strafe*Math.sin(a));
         const len=Math.hypot(move.x,move.z)||1;
         const spd=(keys.ShiftLeft||keys.ShiftRight)?230:125;
-        player.x+=move.x/len*spd*dt;player.z+=move.z/len*spd*dt;
+        const nextX=player.x+move.x/len*spd*dt;
+        const nextZ=player.z+move.z/len*spd*dt;
+        if(!collidesWithBuilding(nextX,player.z,5)&&!collidesWithPerson(nextX,player.z,5)) player.x=nextX;
+        if(!collidesWithBuilding(player.x,nextZ,5)&&!collidesWithPerson(player.x,nextZ,5)) player.z=nextZ;
       }
     }
     player.x=Math.max(-world.edge,Math.min(world.edge,player.x));player.z=Math.max(-world.edge,Math.min(world.edge,player.z));
     for(const c of cars) if(c!==player.inVehicle&&c.ai) {
-      c.x+=Math.sin(c.angle)*c.speed*dt;c.z+=Math.cos(c.angle)*c.speed*dt;
+      const nextX=c.x+Math.sin(c.angle)*c.speed*dt;
+      const nextZ=c.z+Math.cos(c.angle)*c.speed*dt;
+      if(collidesWithBuilding(nextX,nextZ,10)) {
+        c.speed*=-.5;
+        c.angle+=Math.PI*.25;
+      } else {
+        c.x=nextX;c.z=nextZ;
+        for(const p of pedestrians) {
+          if(p.alive&&Math.hypot(p.x-c.x,p.z-c.z)<14&&Math.abs(c.speed)>18) {
+            p.alive=false;p.deadAt=time;p.walk=0;
+          }
+        }
+      }
       if(c.x<-world.edge-50||c.x>world.edge+50)c.speed*=-1;if(c.z<-world.edge-50||c.z>world.edge+50)c.speed*=-1;
     }
     for(const p of pedestrians) {
       if(!p.alive) continue;
       p.a+=Math.sin(time+p.x)*dt*.2;
-      p.x+=Math.cos(p.a)*p.walk*12*dt;
-      p.z+=Math.sin(p.a)*p.walk*12*dt;
+      const nextX=p.x+Math.cos(p.a)*p.walk*12*dt;
+      const nextZ=p.z+Math.sin(p.a)*p.walk*12*dt;
+      if(!collidesWithBuilding(nextX,p.z,4)) p.x=nextX; else p.a+=Math.PI*.5;
+      if(!collidesWithBuilding(p.x,nextZ,4)) p.z=nextZ; else p.a+=Math.PI*.5;
       if(Math.abs(p.x)>world.edge-100||Math.abs(p.z)>world.edge-100)p.a+=Math.PI;
     }
     for(let i=pedestrians.length-1;i>=0;i--) {
