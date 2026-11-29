@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Vice Horizon</title>
+  <link rel="stylesheet" href="styles.css" />
+</head>
+<body>
+  <canvas id="game"></canvas>
+  <div id="hud">
+    <div id="brand">VICE <span>HORIZON</span></div>
+    <div id="mission">
+      <b id="missionTitle">FIRST LIGHT</b>
+      <span id="missionText">Reach the marina</span>
+    </div>
+    <div id="stats">
+      <div class="stat"><small>HEALTH</small><div><i id="healthBar"></i></div></div>
+      <div class="stat"><small>ARMOR</small><div><i id="armorBar"></i></div></div>
+      <div id="cash">$<span id="cashValue">002500</span></div>
+    </div>
+  </div>
+  <canvas id="minimap" width="190" height="190"></canvas>
+  <div id="crosshair"></div>
+  <div id="wanted" aria-label="wanted level"><span>★</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span></div>
+  <div id="vehiclePrompt"></div>
+  <div id="controls">
+    <b>VICE HORIZON</b>
+    <p>Explore the neon coast</p>
+    <div><kbd>WASD</kbd> Move <kbd>SHIFT</kbd> Sprint</div>
+    <div><kbd>E</kbd> Enter/Exit vehicle <kbd>F</kbd> Horn</div>
+    <div><kbd>Mouse</kbd> Look <kbd>Click</kbd> Fire <kbd>R</kbd> Reset</div>
+    <button id="start">START THE ENGINE</button>
+  </div>
+  <script src="game.js"></script>
+</body>
+</html>
