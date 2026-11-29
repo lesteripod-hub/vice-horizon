@@ -22,6 +22,10 @@
   const pedestrians = [];
   const shots = [];
   const particles = [];
+  const cashDrops = [-1120,-840,-560,-280,280,560,840,1120]
+    .map((x,i)=>({x,z:0,phase:i*.8,collected:false}));
+  const pickupEffects = [];
+  let pickupsCollected = 0;
 
   function rand(seed) {
     let x = Math.sin(seed * 999.91) * 43758.5453;
@@ -553,6 +557,17 @@
       }
     }
     player.x=Math.max(-world.edge,Math.min(world.edge,player.x));player.z=Math.max(-world.edge,Math.min(world.edge,player.z));
+    for(const pickup of cashDrops) {
+      if(pickup.collected||Math.hypot(pickup.x-player.x,pickup.z-player.z)>(player.inVehicle?34:22)) continue;
+      pickup.collected=true;
+      pickupsCollected++;
+      cash+=250;
+      document.getElementById("cashValue").textContent=String(cash).padStart(6,"0");
+      document.getElementById("missionText").textContent=pickupsCollected===cashDrops.length
+        ? "All drops collected! +$2000"
+        : `Cash drops: ${pickupsCollected}/${cashDrops.length} (+$250)`;
+      pickupEffects.push({x:pickup.x,z:pickup.z,startedAt:time});
+    }
     for(const c of cars) if(c!==player.inVehicle&&c.ai) {
       const nextX=c.x+Math.sin(c.angle)*c.speed*dt;
       const nextZ=c.z+Math.cos(c.angle)*c.speed*dt;
@@ -582,6 +597,49 @@
       if(!pedestrians[i].alive&&time-pedestrians[i].deadAt>12) pedestrians.splice(i,1);
     }
     for(let i=shots.length-1;i>=0;i--){const s=shots[i];s.life-=dt;if(s.life<=0)shots.splice(i,1);}
+    for(let i=pickupEffects.length-1;i>=0;i--) {
+      if(time-pickupEffects[i].startedAt>1.2) pickupEffects.splice(i,1);
+    }
+  }
+
+  function drawCashDrop(pickup) {
+    const point=project(pickup.x,18+Math.sin(time*3+pickup.phase)*4,pickup.z);
+    if(!point) return;
+    const size=Math.max(4,Math.min(12,point.scale*20));
+    ctx.save();
+    ctx.globalAlpha=.78+Math.sin(time*4+pickup.phase)*.18;
+    ctx.shadowColor="#ffcf3b";
+    ctx.shadowBlur=14;
+    ctx.fillStyle="#ffcf3b";
+    ctx.translate(point.x,point.y);
+    ctx.rotate(time*1.5+pickup.phase);
+    ctx.beginPath();
+    ctx.moveTo(0,-size*1.35);
+    ctx.lineTo(size*.85,0);
+    ctx.lineTo(0,size*1.35);
+    ctx.lineTo(-size*.85,0);
+    ctx.closePath();
+    ctx.fill();
+    ctx.restore();
+    ctx.fillStyle="#fff6bb";
+    ctx.font=`bold ${Math.max(8,Math.min(13,size))}px Arial`;
+    ctx.textAlign="center";
+    ctx.fillText("$250",point.x,point.y-size*1.8);
+  }
+
+  function drawPickupEffects() {
+    for(const effect of pickupEffects) {
+      const age=time-effect.startedAt;
+      const point=project(effect.x,18+age*32,effect.z);
+      if(!point) continue;
+      ctx.save();
+      ctx.globalAlpha=1-age/1.2;
+      ctx.fillStyle="#ffdf72";
+      ctx.font="bold 14px Arial";
+      ctx.textAlign="center";
+      ctx.fillText("+$250",point.x,point.y);
+      ctx.restore();
+    }
   }
 
   function render() {
@@ -599,9 +657,13 @@
     for(const p of palms) addVisible(p.x,p.z,55,()=>drawPalm(p));
     for(const c of cars) addVisible(c.x,c.z,22,()=>drawCar(c));
     for(const p of pedestrians) addVisible(p.x,p.z,12,()=>drawPerson(p));
+    for(const pickup of cashDrops) if(!pickup.collected) {
+      addVisible(pickup.x,pickup.z,18,()=>drawCashDrop(pickup));
+    }
     if(!player.inVehicle) addVisible(player.x,player.z,12,()=>drawPerson({x:player.x,z:player.z,a:player.angle,walk:0,shirt:"#293e49",alive:true}));
     objects.sort((a,b)=>b.depth-a.depth);objects.forEach(o=>o.fn());
     drawShots();
+    drawPickupEffects();
     drawMinimap();
   }
 
@@ -612,6 +674,11 @@
     for(let i=-6;i<=6;i++){mctx.beginPath();mctx.moveTo(i*12,-80);mctx.lineTo(i*12,80);mctx.stroke();mctx.beginPath();mctx.moveTo(-80,i*12);mctx.lineTo(80,i*12);mctx.stroke();}
     mctx.rotate(-player.angle);
     mctx.fillStyle="#ffcf3b";mctx.beginPath();mctx.moveTo(0,-8);mctx.lineTo(6,7);mctx.lineTo(-6,7);mctx.closePath();mctx.fill();
+    mctx.fillStyle="#ffe27a";
+    for(const pickup of cashDrops) if(!pickup.collected) {
+      const dx=(pickup.x-player.x)/13,dz=(pickup.z-player.z)/13;
+      if(Math.hypot(dx,dz)<86) mctx.fillRect(dx-2,dz-2,4,4);
+    }
     mctx.fillStyle="#e95d58";
     for(const c of cars) {const dx=(c.x-player.x)/10,dz=(c.z-player.z)/10;if(Math.hypot(dx,dz)<80)mctx.fillRect(dx-1,dz-1,3,3);}
     mctx.restore();
