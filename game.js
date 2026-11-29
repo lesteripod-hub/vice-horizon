@@ -643,13 +643,21 @@
   addEventListener("mousemove",e=>{
     if(document.pointerLockElement===canvas) player.angle+=e.movementX*.0025;
   });
-  document.getElementById("start").addEventListener("click",()=>{
+  const startButton=document.getElementById("start");
+  function startGame() {
+    if(started) return;
     started=true;
     document.body.classList.add("game-started");
     document.getElementById("controls").classList.add("hidden");
     document.getElementById("crosshair").style.display="block";
     if(!isTouchInterface()) canvas.requestPointerLock?.();
+  }
+  startButton.addEventListener("pointerdown",event=>{
+    if(event.button!==0) return;
+    event.preventDefault();
+    startGame();
   });
+  startButton.addEventListener("click",startGame);
   canvas.addEventListener("click",()=>{
     if(started&&!isTouchInterface()&&!document.pointerLockElement) canvas.requestPointerLock?.();
   });
