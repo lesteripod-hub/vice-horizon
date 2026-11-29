@@ -27,3 +27,42 @@ body::after { content:""; position:fixed; inset:0; pointer-events:none; backgrou
 #controls div { margin:7px; font-size:13px; color:#bcd1da; }
 kbd { display:inline-block; min-width:36px; margin:0 4px; padding:5px 7px; border-radius:3px; background:#dff5ff12; border:1px solid #b4dceb55; color:#fff; }
 button { pointer-events:auto; margin-top:18px; border:0; border-radius:3px; padding:12px 18px; background:#ffcf3b; color:#172229; font-weight:900; letter-spacing:1px; cursor:pointer; }
+.touch-help { display:none; }
+#touchControls { display:none; }
+@media (pointer: coarse), (max-width: 760px) {
+  html, body { height:100%; height:100dvh; }
+  body { touch-action:none; overscroll-behavior:none; }
+  #touchControls { position:fixed; z-index:4; inset:0; display:none; pointer-events:none; color:#fff; }
+  body.game-started.touch-device #touchControls { display:block; }
+  #minimap { width:clamp(112px,27vw,160px); height:clamp(112px,27vw,160px); left:10px; bottom:10px; }
+  #brand { left:12px; top:10px; font-size:19px; }
+  #wanted { left:12px; top:38px; font-size:13px; }
+  #mission { right:10px; top:10px; width:auto; max-width:48vw; padding:8px 10px; }
+  #mission b { font-size:10px; letter-spacing:2px; }
+  #mission span { margin-top:4px; font-size:12px; }
+  #stats { right:10px; bottom:10px; width:clamp(145px,36vw,190px); padding:7px 9px; }
+  #cash { font-size:17px; margin-top:4px; }
+  .stat small { font-size:8px; }
+  #controls { width:min(400px,calc(100% - 24px)); padding:20px 16px; }
+  #controls b { font-size:25px; }
+  #controls div { font-size:11px; }
+  #controls .touch-help { display:block; }
+  #touchControls button { margin:0; }
+  .touch-stick { position:absolute; left:max(16px,env(safe-area-inset-left)); bottom:max(22px,env(safe-area-inset-bottom)); width:clamp(108px,29vw,150px); height:clamp(108px,29vw,150px); pointer-events:auto; touch-action:none; user-select:none; }
+  .stick-ring { position:absolute; inset:8%; border:2px solid #dff5ff75; border-radius:50%; background:#07131c55; box-shadow:inset 0 0 24px #0005,0 4px 16px #0005; }
+  .stick-thumb { position:absolute; left:50%; top:50%; width:42%; height:42%; border-radius:50%; transform:translate(-50%,-50%); background:linear-gradient(145deg,#fff9,#a9d8e899); border:2px solid #fff9; box-shadow:0 3px 12px #0008; }
+  .touch-stick span { position:absolute; left:50%; bottom:0; transform:translateX(-50%); font-size:9px; font-weight:bold; letter-spacing:2px; color:#effaffaa; text-shadow:0 1px 3px #000; }
+  .touch-actions { position:absolute; right:max(14px,env(safe-area-inset-right)); bottom:max(24px,env(safe-area-inset-bottom)); width:clamp(130px,35vw,176px); height:clamp(142px,37vw,190px); pointer-events:none; }
+  .touch-button { position:absolute; display:grid; place-items:center; min-width:54px; min-height:54px; border:1px solid #ffffff99; border-radius:50%; color:#fff; background:#122935bb; box-shadow:0 4px 12px #0008; font-size:11px; letter-spacing:1px; font-weight:900; pointer-events:auto; touch-action:none; user-select:none; -webkit-tap-highlight-color:transparent; }
+  .touch-button:active, .touch-button.active { background:#ffcf3b; color:#15212a; transform:scale(.94); }
+  #touchSprint { right:0; top:0; }
+  #touchAction { right:48px; top:62px; }
+  #touchFire { right:0; bottom:0; width:64px; height:64px; background:#a93e37d9; }
+  .touch-actions small { position:absolute; right:0; bottom:-16px; color:#ffffffb8; font-size:7px; letter-spacing:1px; white-space:nowrap; text-shadow:0 1px 3px #000; }
+}
+@media (max-width: 420px) {
+  #mission { max-width:43vw; }
+  #mission span { font-size:10px; }
+  #minimap { width:112px; height:112px; }
+  .touch-actions { right:10px; }
+}
