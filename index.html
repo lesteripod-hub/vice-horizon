@@ -22,6 +22,19 @@
   </div>
   <canvas id="minimap" width="190" height="190"></canvas>
   <div id="crosshair"></div>
+  <div id="touchControls" aria-label="Touch controls">
+    <div id="moveStick" class="touch-stick" aria-label="Movement joystick">
+      <div class="stick-ring"></div>
+      <div id="stickThumb" class="stick-thumb"></div>
+      <span>MOVE</span>
+    </div>
+    <div class="touch-actions">
+      <button id="touchSprint" class="touch-button" aria-label="Hold to sprint">RUN</button>
+      <button id="touchAction" class="touch-button" aria-label="Enter or exit vehicle">ENTER</button>
+      <button id="touchFire" class="touch-button touch-fire" aria-label="Fire">FIRE</button>
+      <small>DRAG RIGHT SIDE TO LOOK</small>
+    </div>
+  </div>
   <div id="wanted" aria-label="wanted level"><span>★</span><span>☆</span><span>☆</span><span>☆</span><span>☆</span></div>
   <div id="vehiclePrompt"></div>
   <div id="controls">
@@ -30,6 +43,7 @@
     <div><kbd>WASD</kbd> Move <kbd>SHIFT</kbd> Sprint</div>
     <div><kbd>E</kbd> Enter/Exit vehicle <kbd>F</kbd> Horn</div>
     <div><kbd>Mouse</kbd> Look <kbd>Click</kbd> Fire <kbd>R</kbd> Reset</div>
+    <div class="touch-help">Touch: left stick to move, drag right side to look, buttons for actions</div>
     <button id="start">START THE ENGINE</button>
   </div>
   <script src="game.js"></script>
