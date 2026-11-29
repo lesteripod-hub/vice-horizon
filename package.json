@@ -1,0 +1,46 @@
+{
+  "name": "vice-horizon",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Vice Horizon desktop and Android game ports",
+  "scripts": {
+    "build:web": "node scripts/copy-web-assets.cjs",
+    "build:windows": "npm run build:web && electron-builder --win nsis portable --x64",
+    "build:android": "npm run build:web && cap add android && cap sync android"
+  },
+  "devDependencies": {
+    "@capacitor/android": "^7.4.3",
+    "@capacitor/cli": "^7.4.3",
+    "@capacitor/core": "^7.4.3",
+    "electron": "^37.2.6",
+    "electron-builder": "^26.0.12"
+  },
+  "main": "native/main.cjs",
+  "build": {
+    "appId": "com.vicehorizon.game",
+    "productName": "Vice Horizon",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "www/**/*",
+      "native/main.cjs",
+      "package.json"
+    ],
+    "win": {
+      "target": [
+        "nsis",
+        "portable"
+      ],
+      "artifactName": "${productName}-${version}-Windows-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true
+    },
+    "portable": {
+      "artifactName": "${productName}-${version}-Windows-Portable-${arch}.${ext}"
+    }
+  }
+}
