@@ -4,11 +4,16 @@
   const ctx = canvas.getContext("2d", { alpha: false, desynchronized: true });
   const mini = document.getElementById("minimap");
   const mctx = mini.getContext("2d");
+  const stick = document.getElementById("moveStick");
+  const stickThumb = document.getElementById("stickThumb");
+  const touchState = {x:0,y:0,stickId:null,lookId:null,lastLookX:0};
   let W = 0, H = 0, renderScale = 1, started = false, time = 0, cash = 2500;
   const keys = {}, mouse = {x:0,y:0,down:false};
   const world = {size:3600,edge:1680};
   const player = {x:0,z:0,y:0,angle:Math.PI,health:100,armor:100,speed:0,inVehicle:null};
   const camera = {height:62,dist:150,shake:0};
+  const touchDevice = matchMedia("(pointer: coarse)").matches || navigator.maxTouchPoints > 0;
+  const isTouchInterface = () => touchDevice || matchMedia("(max-width: 760px)").matches;
   const colors = ["#f2484b","#24a8dc","#f5b83f","#ececec","#3fca78","#9c62d5","#e36c3f"];
 
   const buildings = [];
@@ -35,8 +40,104 @@
     canvas.height = Math.max(1, Math.round(H * renderScale));
     canvas.style.width = innerWidth + "px";
     canvas.style.height = innerHeight + "px";
+    document.body.classList.toggle("touch-device", isTouchInterface());
   }
   addEventListener("resize", resize); resize();
+
+  function updateStick(event) {
+    const rect=stick.getBoundingClientRect();
+    const maxX=rect.width*.34, maxY=rect.height*.34;
+    const dx=event.clientX-(rect.left+rect.width/2);
+    const dy=event.clientY-(rect.top+rect.height/2);
+    const length=Math.hypot(dx,dy), limit=Math.min(maxX,maxY);
+    const factor=length>limit?limit/length:1;
+    const x=dx*factor, y=dy*factor;
+    touchState.x=x/limit;
+    touchState.y=y/limit;
+    stickThumb.style.transform=`translate(calc(-50% + ${x}px), calc(-50% + ${y}px))`;
+  }
+
+  function resetStick() {
+    touchState.x=0;touchState.y=0;touchState.stickId=null;
+    stickThumb.style.transform="translate(-50%, -50%)";
+  }
+
+  stick.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    touchState.stickId=event.pointerId;
+    stick.setPointerCapture(event.pointerId);
+    updateStick(event);
+  });
+  stick.addEventListener("pointermove",event=>{
+    if(event.pointerId===touchState.stickId) updateStick(event);
+  });
+  stick.addEventListener("pointerup",event=>{
+    if(event.pointerId===touchState.stickId) resetStick();
+  });
+  stick.addEventListener("pointercancel",resetStick);
+
+  canvas.addEventListener("pointerdown",event=>{
+    if(event.pointerType==="touch"&&started&&event.clientX>W*.48) {
+      touchState.lookId=event.pointerId;
+      touchState.lastLookX=event.clientX;
+      canvas.setPointerCapture(event.pointerId);
+    }
+  });
+  canvas.addEventListener("pointermove",event=>{
+    if(event.pointerType==="touch"&&event.pointerId===touchState.lookId) {
+      player.angle+=(event.clientX-touchState.lastLookX)*.009;
+      if(player.inVehicle) player.inVehicle.angle=player.angle;
+      touchState.lastLookX=event.clientX;
+    }
+  });
+  const endTouchLook=event=>{
+    if(event.pointerId===touchState.lookId) touchState.lookId=null;
+  };
+  canvas.addEventListener("pointerup",endTouchLook);
+  canvas.addEventListener("pointercancel",endTouchLook);
+
+  function toggleVehicle() {
+    if(player.inVehicle) {
+      const car=player.inVehicle;
+      player.inVehicle=null;
+      player.angle=car.angle;
+      player.x=car.x+Math.cos(car.angle)*28;
+      player.z=car.z-Math.sin(car.angle)*28;
+    } else {
+      let nearest=null,dist=55;
+      for(const car of cars) {
+        const distance=Math.hypot(car.x-player.x,car.z-player.z);
+        if(distance<dist){nearest=car;dist=distance;}
+      }
+      if(nearest) {
+        player.inVehicle=nearest;
+        player.angle=nearest.angle;
+      }
+    }
+    document.getElementById("touchAction").textContent=player.inVehicle?"EXIT":"ENTER";
+    document.getElementById("vehiclePrompt").textContent="";
+  }
+
+  document.getElementById("touchAction").addEventListener("click",()=>{
+    if(started) toggleVehicle();
+  });
+  document.getElementById("touchFire").addEventListener("click",()=>{
+    if(started&&!player.inVehicle) fireWeapon();
+  });
+  const sprintButton=document.getElementById("touchSprint");
+  sprintButton.addEventListener("pointerdown",event=>{
+    event.preventDefault();
+    keys.ShiftLeft=true;
+    sprintButton.classList.add("active");
+    sprintButton.setPointerCapture(event.pointerId);
+  });
+  const releaseSprint=()=>{
+    keys.ShiftLeft=false;
+    sprintButton.classList.remove("active");
+  };
+  sprintButton.addEventListener("pointerup",releaseSprint);
+  sprintButton.addEventListener("pointercancel",releaseSprint);
+  sprintButton.addEventListener("lostpointercapture",releaseSprint);
 
   // A procedural coastal city grid.
   for (let gx=-12; gx<=12; gx++) for (let gz=-12; gz<=12; gz++) {
@@ -395,8 +496,10 @@
     if(!started) return;
     time+=dt;
     const move={x:0,z:0};
-    let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0);
-    let strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0);
+    let forward=(keys.KeyW?1:0)-(keys.KeyS?1:0)-touchState.y;
+    let strafe=(keys.KeyD?1:0)-(keys.KeyA?1:0)+touchState.x;
+    forward=Math.max(-1,Math.min(1,forward));
+    strafe=Math.max(-1,Math.min(1,strafe));
 
     const collidesWithBuilding=(x,z,radius)=>{
       for(const b of buildings) {
@@ -524,14 +627,7 @@
 
   addEventListener("keydown",e=>{
     keys[e.code]=true;
-    if(e.code==="KeyE"&&started) {
-      if(player.inVehicle){player.inVehicle=null;player.z-=45;}
-      else {
-        let nearest=null,dist=55;
-        for(const c of cars){let d=Math.hypot(c.x-player.x,c.z-player.z);if(d<dist){nearest=c;dist=d}}
-        if(nearest){player.inVehicle=nearest;document.getElementById("vehiclePrompt").textContent="";}
-      }
-    }
+    if(e.code==="KeyE"&&started) toggleVehicle();
     if(e.code==="KeyR"){player.x=0;player.z=0;player.inVehicle=null;}
   });
   addEventListener("keyup",e=>keys[e.code]=false);
@@ -549,9 +645,12 @@
   });
   document.getElementById("start").addEventListener("click",()=>{
     started=true;
+    document.body.classList.add("game-started");
     document.getElementById("controls").classList.add("hidden");
     document.getElementById("crosshair").style.display="block";
-    canvas.requestPointerLock?.();
+    if(!isTouchInterface()) canvas.requestPointerLock?.();
   });
-  canvas.addEventListener("click",()=>{if(started&&!document.pointerLockElement)canvas.requestPointerLock?.();});
+  canvas.addEventListener("click",()=>{
+    if(started&&!isTouchInterface()&&!document.pointerLockElement) canvas.requestPointerLock?.();
+  });
 })();
